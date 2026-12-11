@@ -17,6 +17,8 @@ English · [简体中文](README.zh-CN.md)
 
 *Based on the TVBox (AGPL-3.0) code base; the whole KTV layer is built on top of it.*
 
+📋 Version history & two-machine sync guide: [CHANGELOG.md](CHANGELOG.md) · [更新说明（中文）](CHANGELOG.md)
+
 ---
 
 ## Features

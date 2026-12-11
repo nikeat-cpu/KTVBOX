@@ -17,6 +17,8 @@
 
 *在 TVBox 代码基础上新增了完整的 KTV 层。*
 
+📋 更新记录与双机同步指南：[CHANGELOG.md](CHANGELOG.md)
+
 ---
 
 ## 功能特性
