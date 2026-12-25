@@ -101,6 +101,15 @@ public class App extends MultiDexApplication {
 
         FileUtils.cleanPlayerCache();
 
+        // 缓存自动清理：后台线程检查，超过 1GB 且开关打开时清一次
+        // （开关在 KTV 主界面长按「缓存」按钮切换；手动清理用主界面「缓存」按钮）
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                com.github.tvbox.osc.util.CacheCleaner.autoCleanIfNeeded();
+            }
+        }, "ktv-cache-auto-clean").start();
+
         // Add JS support
         QuickJSLoader.init();
 

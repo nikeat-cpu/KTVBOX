@@ -25,7 +25,7 @@
 
     <queries>
         <intent>
-            <action android:name=".ui.activity.AppsActivity" />
+            <action android:name="android.intent.action.MAIN" />
         </intent>
     </queries>
 
@@ -45,11 +45,6 @@
         android:requestLegacyExternalStorage="true"
         android:usesCleartextTraffic="true">
 
-        <activity
-            android:name=".ui.activity.HomeActivity"
-            android:exported="false"
-            android:screenOrientation="sensorLandscape"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" />
         <activity
             android:name=".ui.activity.PlayActivity"
             android:screenOrientation="sensorLandscape"
@@ -78,60 +73,16 @@
             android:supportsPictureInPicture="true"
             android:launchMode="singleTask"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" />
-        <activity
-            android:name=".ui.activity.HistoryActivity"
-            android:screenOrientation="sensorLandscape" />
-        <activity
-            android:name=".ui.activity.LivePlayActivity"
-            android:screenOrientation="sensorLandscape"
-            android:supportsPictureInPicture="true"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" />
-        <activity
-            android:name=".ui.activity.CollectActivity"
-            android:screenOrientation="sensorLandscape" />
-        <activity
-            android:name=".ui.activity.PushActivity"
-            android:screenOrientation="sensorLandscape" />
-        <activity
-            android:name=".ui.activity.DriveActivity"
-            android:screenOrientation="sensorLandscape" />
-        <activity
-            android:name=".ui.activity.SearchActivity"
-            android:windowSoftInputMode="stateHidden"
-            android:screenOrientation="sensorLandscape" />
-        <activity
-            android:name=".ui.activity.FastSearchActivity"
-            android:windowSoftInputMode="stateHidden"
-            android:screenOrientation="sensorLandscape" 
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" />
-        <activity
-            android:name=".ui.activity.AppsActivity"
-            android:screenOrientation="sensorLandscape" />
-        <activity
-            android:name=".ui.activity.SettingActivity"
-            android:screenOrientation="sensorLandscape" />
-            
+
         <service
             android:name=".server.PlayService"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />    
+            android:foregroundServiceType="mediaPlayback" />
 
-        <receiver android:name=".receiver.SearchReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.content.movie.search.Action" />
-            </intent-filter>
-        </receiver>
         <receiver android:name=".receiver.DetailReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.content.movie.detail.Action" />
-            </intent-filter>
-        </receiver>
-        <receiver android:name=".receiver.CustomWebReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.content.movie.custom.web.Action" />
             </intent-filter>
         </receiver>
 

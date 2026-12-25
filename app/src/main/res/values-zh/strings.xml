@@ -254,4 +254,11 @@
     <string name="ktv_top">已置顶，下一首唱</string>
     <string name="ktv_played_title">已播列表</string>
     <string name="ktv_played_empty">还没有唱完的歌</string>
+    <string name="ktv_cache">缓存</string>
+    <string name="ktv_cache_size">缓存 %1$s</string>
+    <string name="ktv_cache_cleaning">清理中…</string>
+    <string name="ktv_cache_freed">已清理 %1$s</string>
+    <string name="ktv_cache_playing">正在播放，请退出播放后再清理</string>
+    <string name="ktv_cache_auto_on">已开启自动清理：缓存超 1G 自动清</string>
+    <string name="ktv_cache_auto_off">已关闭自动清理</string>
 </resources>

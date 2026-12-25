@@ -9,7 +9,6 @@ import android.widget.Toast;
 
 import com.github.tvbox.osc.R;
 import com.github.tvbox.osc.subtitle.widget.SimpleSubtitleView;
-import com.github.tvbox.osc.ui.activity.HomeActivity;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import com.github.tvbox.osc.util.SubtitleHelper;
 
@@ -63,12 +62,12 @@ public class SubtitleDialog extends BaseDialog {
         SubtitleHelper.upTextStyle(subtitleStyleText);
 
         // Set Title Tip
-        subtitleOption.setText(HomeActivity.getRes().getString(R.string.vod_sub_option));
-        selectInternal.setText(HomeActivity.getRes().getString(R.string.vod_sub_int));
-        selectLocal.setText(HomeActivity.getRes().getString(R.string.vod_sub_ext));
-        selectRemote.setText(HomeActivity.getRes().getString(R.string.vod_sub_remote));
-        subtitleSizeText.setText(HomeActivity.getRes().getString(R.string.vod_sub_size));
-        subtitleTimeText.setText(HomeActivity.getRes().getString(R.string.vod_sub_delay));
+        subtitleOption.setText(com.github.tvbox.osc.base.App.getInstance().getResources().getString(R.string.vod_sub_option));
+        selectInternal.setText(com.github.tvbox.osc.base.App.getInstance().getResources().getString(R.string.vod_sub_int));
+        selectLocal.setText(com.github.tvbox.osc.base.App.getInstance().getResources().getString(R.string.vod_sub_ext));
+        selectRemote.setText(com.github.tvbox.osc.base.App.getInstance().getResources().getString(R.string.vod_sub_remote));
+        subtitleSizeText.setText(com.github.tvbox.osc.base.App.getInstance().getResources().getString(R.string.vod_sub_size));
+        subtitleTimeText.setText(com.github.tvbox.osc.base.App.getInstance().getResources().getString(R.string.vod_sub_delay));
 
         // Internal Subtitle from Video File
         selectInternal.setOnClickListener(new View.OnClickListener() {

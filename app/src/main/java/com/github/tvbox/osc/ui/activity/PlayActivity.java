@@ -60,8 +60,8 @@ import com.github.tvbox.osc.api.ApiConfig;
 import com.github.tvbox.osc.base.App;
 import com.github.tvbox.osc.base.BaseActivity;
 import com.github.tvbox.osc.bean.ParseBean;
-import com.github.tvbox.osc.ktv.KtvNextOverlay;
 import com.github.tvbox.osc.ktv.KtvQrOverlay;
+import com.github.tvbox.osc.ktv.KtvNextOverlay;
 import com.github.tvbox.osc.ktv.Song;
 import com.github.tvbox.osc.ktv.SongQueue;
 import com.github.tvbox.osc.bean.SourceBean;
@@ -79,7 +79,6 @@ import xyz.doikki.videoplayer.player.AndroidMediaPlayer;
 import com.github.tvbox.osc.player.TrackInfo;
 import com.github.tvbox.osc.player.TrackInfoBean;
 import com.github.tvbox.osc.player.controller.VodController;
-import com.github.tvbox.osc.player.danmu.Parser;
 import com.github.tvbox.osc.player.thirdparty.Kodi;
 import com.github.tvbox.osc.player.thirdparty.MXPlayer;
 import com.github.tvbox.osc.player.thirdparty.ReexPlayer;
@@ -87,7 +86,6 @@ import com.github.tvbox.osc.server.ControlManager;
 import com.github.tvbox.osc.server.RemoteServer;
 import com.github.tvbox.osc.subtitle.model.Subtitle;
 import com.github.tvbox.osc.ui.adapter.SelectDialogAdapter;
-import com.github.tvbox.osc.ui.dialog.DanmuSettingDialog;
 import com.github.tvbox.osc.ui.dialog.SearchSubtitleDialog;
 import com.github.tvbox.osc.ui.dialog.SelectDialog;
 import com.github.tvbox.osc.ui.dialog.SubtitleDialog;
@@ -105,8 +103,6 @@ import com.github.tvbox.osc.util.StringUtils;
 import com.github.tvbox.osc.util.SubtitleHelper;
 import com.github.tvbox.osc.util.VideoParseRuler;
 import com.github.tvbox.osc.util.XWalkUtils;
-import com.github.tvbox.osc.util.thunder.Jianpian;
-import com.github.tvbox.osc.util.thunder.Thunder;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -147,10 +143,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import master.flame.danmaku.danmaku.model.BaseDanmaku;
-import master.flame.danmaku.danmaku.model.IDisplayer;
-import master.flame.danmaku.danmaku.model.android.DanmakuContext;
-import master.flame.danmaku.ui.widget.DanmakuView;
 import me.jessyan.autosize.AutoSize;
 import tv.danmaku.ijk.media.player.IMediaPlayer;
 import tv.danmaku.ijk.media.player.IjkTimedText;
@@ -177,19 +169,14 @@ public class PlayActivity extends BaseActivity {
     public static final int BROADCAST_ACTION_NEXT = 2;
 
     ExecutorService executorService;
-    private DanmakuView mDanmuView;
-    private DanmakuContext mDanmakuContext;
-    private String danmuText;
 
     // KTV：手机点歌二维码浮层（随机位置，每 20 秒换一次）
     private KtvQrOverlay ktvQrOverlay;
 
-    // KTV：下一首预告浮层（当前歌剩最后 30 秒时显示下一首，约 20 秒后消失）
+    // KTV：下一首预告浮层（当前歌剩 30 秒时在正上方显示约 20 秒）
     private KtvNextOverlay ktvNextOverlay;
     private Handler ktvNextHandler;
-    private Runnable ktvNextCheckRunnable;
-    /** 已为本首歌显示过预告的标记（记录歌曲 id，切歌后自动失效） */
-    private String ktvNextShownForId = null;
+    private Runnable ktvNextTick;
 
     @Override
     protected int getLayoutResID() {
@@ -201,9 +188,6 @@ public class PlayActivity extends BaseActivity {
         if (event.type == RefreshEvent.TYPE_SUBTITLE_SIZE_CHANGE) {
             mController.mSubtitleView.setTextSize((int) event.obj);
         }
-        if (event.type == RefreshEvent.TYPE_SET_DANMU_SETTINGS) {
-            setDanmuViewSettings((Boolean) event.obj);
-        }
     }
 
     @Override
@@ -212,9 +196,50 @@ public class PlayActivity extends BaseActivity {
         initView();
         initViewModel();
         initData();
-        initDanmuView();
         initKtvQrOverlay();
         initKtvNextOverlay();
+    }
+
+    /**
+     * KTV：在播放画面上叠加「下一首预告」。
+     * 每首歌开始后每秒检查一次播放进度，当当前歌剩余 ≤30 秒且队列里还有下一首时，
+     * 在画面正上方（水平居中、透明无背景、白色描边字）显示「下一首：歌名 · 歌手」约 20 秒。
+     * 每个播放页实例（= 每首歌）只触发一次。
+     */
+    private void initKtvNextOverlay() {
+        ktvNextOverlay = KtvNextOverlay.attach(this);
+        if (ktvNextOverlay == null) return;
+        ktvNextHandler = new Handler();
+        ktvNextTick = new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (mVideoView != null && ktvNextOverlay != null) {
+                        long duration = mVideoView.getDuration();
+                        long position = mVideoView.getCurrentPosition();
+                        if (duration > 0 && position > 0) {
+                            ktvNextOverlay.onTick(duration - position, SongQueue.get().peekNext());
+                        }
+                    }
+                } catch (Throwable th) {
+                    th.printStackTrace();
+                }
+                if (ktvNextHandler != null) ktvNextHandler.postDelayed(this, 1000);
+            }
+        };
+        ktvNextHandler.postDelayed(ktvNextTick, 1000);
+    }
+
+    private void removeKtvNextOverlay() {
+        if (ktvNextHandler != null) {
+            if (ktvNextTick != null) ktvNextHandler.removeCallbacks(ktvNextTick);
+            ktvNextHandler = null;
+        }
+        ktvNextTick = null;
+        if (ktvNextOverlay != null) {
+            ktvNextOverlay.detach();
+            ktvNextOverlay = null;
+        }
     }
 
     /**
@@ -226,96 +251,10 @@ public class PlayActivity extends BaseActivity {
         ktvQrOverlay = KtvQrOverlay.attach(this, true);
     }
 
-    /**
-     * KTV：下一首预告。每 5 秒检查一次播放进度，当正在唱的歌进入最后 30 秒
-     * 且队列里还有下一首时，在屏幕底部显示「下一首：xxx」约 20 秒（每首歌只提示一次）。
-     */
-    private void initKtvNextOverlay() {
-        ktvNextOverlay = KtvNextOverlay.attach(this);
-        ktvNextHandler = new Handler();
-        ktvNextCheckRunnable = new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    checkKtvNextSong();
-                } catch (Throwable th) {
-                    th.printStackTrace();
-                }
-                if (ktvNextHandler != null) ktvNextHandler.postDelayed(this, 5000);
-            }
-        };
-        ktvNextHandler.postDelayed(ktvNextCheckRunnable, 5000);
-    }
-
-    /** 检查是否该弹下一首预告（只处理 KTV 已点列表里的歌） */
-    private void checkKtvNextSong() {
-        if (mVodInfo == null || mVideoView == null || ktvNextOverlay == null) return;
-        if (!SongQueue.get().containsVod(sourceKey, mVodInfo.id)) return;
-        if (mVodInfo.id != null && mVodInfo.id.equals(ktvNextShownForId)) return;
-        long duration = mVideoView.getDuration();
-        long position = mVideoView.getCurrentPosition();
-        if (duration <= 0 || position <= 0) return;
-        long remain = duration - position;
-        if (remain > 30_000 || remain <= 0) return;   // 只在最后 30 秒内触发
-        List<Song> songs = SongQueue.get().getSongs();
-        int idx = songs.indexOf(new Song(mVodInfo.id, null, null, null, sourceKey));
-        if (idx < 0 || idx + 1 >= songs.size()) return; // 没有下一首
-        Song next = songs.get(idx + 1);
-        if (next == null) return;
-        ktvNextShownForId = mVodInfo.id;
-        ktvNextOverlay.show(next);
-    }
-
-    private void removeKtvNextOverlay() {
-        if (ktvNextHandler != null) {
-            if (ktvNextCheckRunnable != null) ktvNextHandler.removeCallbacks(ktvNextCheckRunnable);
-            ktvNextHandler = null;
-        }
-        if (ktvNextOverlay != null) {
-            ktvNextOverlay.detach();
-            ktvNextOverlay = null;
-        }
-    }
-
     private void removeKtvQrOverlay() {
         if (ktvQrOverlay != null) {
             ktvQrOverlay.detach();
             ktvQrOverlay = null;
-        }
-    }
-    private void initDanmuView() {
-        mDanmuView  = findViewById(R.id.danmaku);
-        mDanmakuContext = DanmakuContext.create();
-        mVideoView.setDanmuView(mDanmuView);
-    }
-
-    private void setDanmuViewSettings(boolean reload) {
-        float speed = HawkUtils.getDanmuSpeed();
-        float alpha = HawkUtils.getDanmuAlpha();
-        float sizeScale = HawkUtils.getDanmuSizeScale();
-        int maxLine = HawkUtils.getDanmuMaxLine();
-        HashMap<Integer, Integer> maxLines = new HashMap<>();
-        maxLines.put(BaseDanmaku.TYPE_FIX_TOP, maxLine);
-        maxLines.put(BaseDanmaku.TYPE_SCROLL_RL, maxLine);
-        maxLines.put(BaseDanmaku.TYPE_SCROLL_LR, maxLine);
-        maxLines.put(BaseDanmaku.TYPE_FIX_BOTTOM, maxLine);
-        mDanmakuContext.setMaximumLines(maxLines).setScrollSpeedFactor(speed).setDanmakuTransparency(alpha).setScaleTextSize(sizeScale);
-        mDanmakuContext.setDanmakuStyle(IDisplayer.DANMAKU_STYLE_STROKEN, 3).setDanmakuMargin(8);
-        if (reload){
-            if (executorService != null){
-                executorService.shutdownNow();
-                executorService = null;
-            }
-            executorService = Executors.newSingleThreadExecutor();
-            executorService.execute(() -> {
-                mDanmuView.release();
-                mDanmuView.prepare(new Parser(danmuText), mDanmakuContext);
-                App.post(()->{
-                    if(mVideoView!=null && mVideoView.isPlaying()){
-                        mDanmuView.seekTo(mVideoView.getCurrentPosition());
-                    }
-                });
-            });
         }
     }
     private void initView() {
@@ -374,12 +313,6 @@ public class PlayActivity extends BaseActivity {
         };
         mVideoView.setProgressManager(progressManager);
         mController.setListener(new VodController.VodControlListener() {
-
-            @Override
-            public void showDanmuSetting() {
-                DanmuSettingDialog dialog = new DanmuSettingDialog(PlayActivity.this, mDanmuView);
-                dialog.show();
-            }
 
             @Override
             public void playNext(boolean rmProgress) {
@@ -1278,7 +1211,6 @@ public class PlayActivity extends BaseActivity {
                         mController.showParse(false);
                         playUrl(playUrl + url, headers);
                     }
-                    checkDanmu(danmaku);
                 } catch (Throwable th) {
                     errorWithRetry("获取播放信息错误", true);
                 }
@@ -1287,19 +1219,6 @@ public class PlayActivity extends BaseActivity {
             }
         }
     };
-
-    private void checkDanmu(String danmu) {
-        danmuText = danmu;
-        mDanmuView.release();
-        mDanmuView.setVisibility(TextUtils.isEmpty(danmuText) || !HawkUtils.getDanmuOpen() ? View.GONE : View.VISIBLE);
-        if (TextUtils.isEmpty(danmuText)
-                || !HawkUtils.getDanmuOpen()
-                || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode())) return;
-        if (!danmuText.isEmpty()) {
-            mController.setHasDanmu(true);
-            setDanmuViewSettings(true);
-        }
-    }
 
     private void initData() {
         Intent intent = getIntent();
@@ -1539,8 +1458,6 @@ public class PlayActivity extends BaseActivity {
         }
         stopLoadWebView(true);
         stopParse();
-        Thunder.stop(false); // 停止磁力下载
-        Jianpian.finish();//停止p2p下载
         App.getInstance().setDashData(null);
     }
 
@@ -1704,38 +1621,6 @@ public class PlayActivity extends BaseActivity {
                 }
             }
             playUrl(vs.url.replace("tvbox-drive://", ""), headers);
-            return;
-        }
-        if(Jianpian.isJpUrl(vs.url)){//荐片地址特殊判断
-            String jp_url= vs.url;
-            mController.showParse(false);
-            if(vs.url.startsWith("tvbox-xg:")){
-                playUrl(Jianpian.JPUrlDec(jp_url.substring(9)), null);
-            }else {
-                playUrl(Jianpian.JPUrlDec(jp_url), null);
-            }
-            return;
-        }
-        if (Thunder.play(vs.url, new Thunder.ThunderCallback() {
-            @Override
-            public void status(int code, String info) {
-                if (code < 0) {
-                    setTip(info, false, true);
-                } else {
-                    setTip(info, true, false);
-                }
-            }
-
-            @Override
-            public void list(Map<Integer, String> urlMap) {
-            }
-
-            @Override
-            public void play(String url) {
-                playUrl(url, null);
-            }
-        })) {
-            mController.showParse(false);
             return;
         }
         sourceViewModel.getPlay(sourceKey, mVodInfo.playFlag, progressKey, vs.url, subtitleCacheKey);

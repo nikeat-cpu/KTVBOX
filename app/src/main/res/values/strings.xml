@@ -298,5 +298,12 @@
     <string name="ktv_top">Moved up</string>
     <string name="ktv_played_title">Played List</string>
     <string name="ktv_played_empty">No finished songs yet</string>
+    <string name="ktv_cache">Cache</string>
+    <string name="ktv_cache_size">Cache %1$s</string>
+    <string name="ktv_cache_cleaning">Cleaning…</string>
+    <string name="ktv_cache_freed">Freed %1$s</string>
+    <string name="ktv_cache_playing">Stop playback before cleaning</string>
+    <string name="ktv_cache_auto_on">Auto clean ON (over 1GB)</string>
+    <string name="ktv_cache_auto_off">Auto clean OFF</string>
 
 </resources>

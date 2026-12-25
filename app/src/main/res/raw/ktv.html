@@ -11,6 +11,7 @@
   .searchbar { display:flex; gap:8px; margin-bottom:14px; }
   .searchbar input { flex:1; height:44px; border-radius:10px; border:1px solid #30363d; background:#161b22; color:#e6edf3; padding:0 14px; font-size:16px; }
   .searchbar button { width:74px; height:44px; border-radius:10px; border:none; background:#d29922; color:#0d1117; font-size:16px; font-weight:600; }
+  .searchbar .btn-clear { width:auto; padding:0 16px; background:#0d1117; color:#f85149; border:1px solid #30363d; font-size:15px; font-weight:500; }
   .tip { color:#8b949e; font-size:13px; margin:8px 2px 14px; }
   .section-title { font-size:16px; font-weight:600; margin:16px 0 10px; border-left:4px solid #d29922; padding-left:8px; }
   .song { display:flex; align-items:center; gap:10px; background:#161b22; border:1px solid #21262d; border-radius:12px; padding:10px 12px; margin-bottom:8px; }
@@ -40,7 +41,7 @@
   <div class="searchbar">
     <input id="wd" type="search" placeholder="歌名 / 歌手" enterkeyhint="search">
     <button onclick="doSearch()">搜索</button>
-    <button onclick="clearSearch()" style="width:60px;background:#30363d;color:#8b949e">清空</button>
+    <button id="clearBtn" class="btn-clear" style="display:none" onclick="clearSearch()">清空</button>
   </div>
   <div class="tip" id="tip">手机与电视需在同一 Wi-Fi；点歌后电视立即开唱，按点歌顺序连播。</div>
 
@@ -74,6 +75,7 @@ function doSearch(tries){
   if(tries === 0){
     $('tip').textContent='正在搜索「'+wd+'」…（KTV音乐源，稍等几秒）';
     $('results').innerHTML='<div class="spin">🔍 搜索中…</div>';
+    $('clearBtn').style.display='none'; // 新一轮搜索先收起「清空」，避免上次结果的按钮残留
   }
   fetch('/ktv/search?wd='+encodeURIComponent(wd))
     .then(function(r){ return r.json(); })
@@ -98,8 +100,17 @@ function doSearch(tries){
 /* 搜索结果分页展示：20 首/页 */
 var _all = [], _page = 0, PAGE_SIZE = 20;
 
+/* 清空当前搜索结果（只清搜索结果，不动已点列表）；清空后按钮自身隐藏 */
+function clearSearch(){
+  _all = []; _page = 0;
+  $('results').innerHTML = '';
+  $('clearBtn').style.display = 'none';
+  $('tip').textContent = '已清空搜索结果';
+}
+
 function showResults(list){
   _all = list; _page = 0;
+  $('clearBtn').style.display = 'block';
   renderResultsPage();
 }
 
@@ -140,14 +151,6 @@ function pageMove(d){
   if(p < 0 || p >= pages) return;
   _page = p;
   renderResultsPage();
-  window.scrollTo(0, 0);
-}
-
-/* 清空当前搜索结果（不影响已点列表） */
-function clearSearch(){
-  _all = []; _page = 0;
-  $('results').innerHTML = '';
-  $('tip').textContent = '搜索已清空';
   window.scrollTo(0, 0);
 }
 
@@ -242,7 +245,8 @@ function renderQueue(d){
       var s=list[i];
       h+='<div class="song'+(s.current?' cur':'')+'"><img src="'+img(s.pic)+'" onerror="this.style.visibility=\'hidden\'">'
         +'<div class="info"><div class="name">'+esc(s.name)+(s.current?'<span class="tag">正在唱</span>':'')+'</div><div class="artist">'+esc(s.artist||'')+'</div></div>'
-      +'<div class="act">'+(s.current?'':'<button class="btn btn-top" onclick="topSong('+s.index+')">顶</button>')
+      +'<div class="act">'
+      +(s.current?'':'<button class="btn btn-top" onclick="topSong('+s.index+')">顶</button>')
       +'<button class="btn btn-del" onclick="removeSong('+s.index+')">删</button></div></div>';
     }
     $('queue').innerHTML=h;

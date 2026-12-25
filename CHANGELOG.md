@@ -5,15 +5,21 @@
 
 ---
 
-## v2.19 · 2026-11~12（X9311）
+## v2.20 · 2026-10-06（X9311，缓存清理版）
 
-- 构建链升级：Gradle 8.14.4 + AGP 8.1.4
-- 手机/电视端 UI 持续迭代：队列、优先级、置顶、点歌预览
-- <!-- ← 在 X9311 上跑 `git log --oneline` 把具体条目补进来 -->
+- 新增 `util/CacheCleaner.java`：App 启动与 KTV 主界面接入缓存清理
+- 本轮产物：`KTVBOX_v2.20_20261006_builds.zip`（双架构 APK，已同步 GitHub Release）
 
-## v2.16 ~ v2.18（X9311，条目待补）
+## v2.18 ~ v2.19 slim / slim2 · 2026-10-02（X9311，功能瘦身）
 
-- <!-- 从 X9311 的 git log / 工作日志同步过来 -->
+- 移除未用模块：迅雷（thunder）、弹幕（DanmakuFlameMaster + danmu/Parser）、WebDAV/网盘（sardine 依赖 + DriveActivity + 4 个 DriveViewModel）、直播/推送/收藏/历史/快搜等 Activity 与配套 adapter/dialog/widget
+- 依赖本地化：`lib-decoder-ffmpeg-release.aar`、`xwalk_shared_library-23.53.589.4.aar` 收进 `app/libs/`，不再依赖远端仓库
+- Room 数据库 schema 快照入库（`app/schemas/`）
+- KTV 层迭代：KtvActivity/ktv.html/SongQueue/KtvNextOverlay/VodController/PlayActivity 等 27 文件调整
+
+## v2.16 ~ v2.17（X9311，细粒度条目已不可考）
+
+- 说明：X9311 侧未保留逐版本提交历史，以上条目按 v2.15→v2.20 最终代码差异归类整理，v2.16~v2.17 的具体拆分无法还原
 
 ---
 

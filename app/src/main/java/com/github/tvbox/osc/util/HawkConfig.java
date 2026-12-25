@@ -47,6 +47,7 @@ public class HawkConfig {
 
 
     // Other Settings
+    public static final String AUTO_CLEAN_CACHE = "auto_clean_cache"; // 缓存超限自动清理开关（默认开）
     public static final String DOH_URL = "doh_url";         // DNS
     public static final String DEFAULT_PARSE = "parse_default";
     public static final String PARSE_WEBVIEW = "parse_webview"; // true 系统 false xwalk

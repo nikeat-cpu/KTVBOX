@@ -2,109 +2,120 @@ package com.github.tvbox.osc.ktv;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Handler;
+import android.text.TextUtils;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * 电视端「下一首预告」浮层：当前 KTV 歌曲只剩最后 30 秒时出现，
- * 显示队列里下一首要唱的歌，约 20 秒后自动消失。
- * 无背景纯文字（黑描边影子保证亮画面下可读），显示在屏幕上方居中，
- * 不遮挡底部的歌词字幕。
+ * 电视端「下一首预告」浮层。
+ * 当前歌快结束时（剩余 30 秒）出现在画面正上方、水平居中，
+ * 展示「下一首：歌名 · 歌手」，约 20 秒后自动隐藏。
+ *
+ * 样式要求：**透明无背景**、白色字体；为避免白色字叠在亮画面上看不清，
+ * 文字加一圈黑色描边（阴影 + 多层偏移），不使用任何 emoji（电视字体显示为方框）。
  */
 public class KtvNextOverlay {
 
-    /** 预告展示时长（毫秒） */
+    private static final String TAG = "KTVLOG";
+
+    /** 触发时机：当前歌剩余多少毫秒时开始显示 */
+    private static final long TRIGGER_REMAIN_MS = 30_000;
+
+    /** 显示时长：约 20 秒后自动隐藏 */
     private static final long SHOW_MS = 20_000;
 
     private final Activity activity;
-    private LinearLayout container;
-    private TextView tvText;
-    private Handler handler;
-    private Runnable hideRunnable;
+    private TextView tv;
+    private boolean shown = false;
 
     private KtvNextOverlay(Activity activity) {
         this.activity = activity;
     }
 
-    /** 挂载浮层（构建视图但不显示）。失败返回 null。 */
+    /**
+     * 创建并挂载浮层（初始隐藏）。找不到下一首时不显示，由调用方决定何时展示。
+     * 返回实例；activity 已结束时返回 null。
+     */
     public static KtvNextOverlay attach(Activity activity) {
-        try {
-            KtvNextOverlay o = new KtvNextOverlay(activity);
-            if (o.build()) return o;
-        } catch (Throwable th) {
-            th.printStackTrace();
-        }
-        return null;
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
+        KtvNextOverlay overlay = new KtvNextOverlay(activity);
+        if (!overlay.build()) return null;
+        return overlay;
     }
 
     private boolean build() {
-        float density = activity.getResources().getDisplayMetrics().density;
-        int margin = (int) (14 * density + 0.5f);
-
-        container = new LinearLayout(activity);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setGravity(Gravity.CENTER);
-
-        tvText = new TextView(activity);
-        tvText.setTextColor(Color.rgb(192, 255, 255));
-        tvText.setTextSize(22);
-        tvText.setGravity(Gravity.CENTER);
-        // 黑色影子描边：无背景时保证在明亮画面上依然可读
-        tvText.setShadowLayer(6, 2, 2, Color.BLACK);
-        container.addView(tvText);
-
         FrameLayout content = activity.findViewById(android.R.id.content);
+        if (content == null) return false;
+
+        float density = activity.getResources().getDisplayMetrics().density;
+        tv = new TextView(activity);
+        tv.setTextColor(Color.WHITE);
+        tv.setTextSize(30);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setGravity(Gravity.CENTER);
+        tv.setSingleLine(false);
+        tv.setMaxLines(2);
+        // 黑色描边：4 个方向 + 两档半径，保证白字在亮画面上依然清晰
+        int r = Math.max(1, (int) (1.6f * density + 0.5f));
+        tv.setShadowLayer(r * 2f, 0f, 0f, Color.BLACK);
+        tv.setPadding(r * 2, r, r * 2, r);
+        // 完全透明，无任何背景
+        tv.setBackground(null);
+
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = margin;
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        container.setLayoutParams(lp);
-        container.setVisibility(View.GONE);
-        content.addView(container);
+        lp.topMargin = (int) (28 * density + 0.5f);
+        tv.setLayoutParams(lp);
+        tv.setVisibility(View.GONE);
+        content.addView(tv);
         return true;
     }
 
-    /** 显示下一首预告（幂等：显示中重复调用只刷新文字与倒计时） */
-    public void show(final Song next) {
-        if (container == null || activity.isFinishing() || activity.isDestroyed()) return;
-        activity.runOnUiThread(new Runnable() {
+    /**
+     * 剩余时间变化回调（由 PlayActivity 的进度轮询每 ~1 秒调用一次）。
+     *
+     * @param remainMs 当前歌剩余毫秒（<=0 表示未知/已结束）
+     * @param next     队列里的下一首；null 表示没有下一首，不显示
+     */
+    public void onTick(long remainMs, Song next) {
+        if (tv == null) return;
+        if (shown) return; // 已展示过就不重复触发
+        if (next == null) return;
+        if (remainMs <= 0 || remainMs > TRIGGER_REMAIN_MS) return;
+
+        String title = TextUtils.isEmpty(next.name) ? "" : next.name;
+        String artist = TextUtils.isEmpty(next.artist) ? "" : next.artist;
+        String text = "下一首：" + title + (TextUtils.isEmpty(artist) ? "" : " · " + artist);
+        shown = true;
+        tv.setText(text);
+        tv.setVisibility(View.VISIBLE);
+        Log.e(TAG, "NextOverlay show: " + text + " (remain=" + remainMs + "ms)");
+
+        new Handler().postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (container == null) return;
-                String name = next.name == null ? "" : next.name;
-                String artist = next.artist == null ? "" : next.artist;
-                String text = "下一首：" + name;
-                if (!artist.isEmpty()) text += " · " + artist;
-                tvText.setText(text);
-                container.setVisibility(View.VISIBLE);
-                if (handler == null) handler = new Handler();
-                if (hideRunnable != null) handler.removeCallbacks(hideRunnable);
-                hideRunnable = new Runnable() {
-                    @Override
-                    public void run() {
-                        hide();
-                    }
-                };
-                handler.postDelayed(hideRunnable, SHOW_MS);
+                hide();
             }
-        });
+        }, SHOW_MS);
     }
 
-    private void hide() {
-        if (container != null) container.setVisibility(View.GONE);
+    /** 手动隐藏（换歌 / 退出播放页时调用） */
+    public void hide() {
+        if (tv != null && tv.getVisibility() == View.VISIBLE) tv.setVisibility(View.GONE);
     }
 
     public void detach() {
-        if (handler != null && hideRunnable != null) handler.removeCallbacks(hideRunnable);
-        if (container != null) {
-            ViewGroup parent = (ViewGroup) container.getParent();
-            if (parent != null) parent.removeView(container);
-            container = null;
+        if (tv != null) {
+            ViewGroup parent = (ViewGroup) tv.getParent();
+            if (parent != null) parent.removeView(tv);
+            tv = null;
         }
     }
 }

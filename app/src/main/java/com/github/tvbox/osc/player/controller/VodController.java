@@ -42,7 +42,6 @@ import com.github.tvbox.osc.player.thirdparty.MXPlayer;
 import com.github.tvbox.osc.player.thirdparty.ReexPlayer;
 import com.github.tvbox.osc.subtitle.widget.SimpleSubtitleView;
 import com.github.tvbox.osc.ui.activity.DetailActivity;
-import com.github.tvbox.osc.ui.activity.HomeActivity;
 import com.github.tvbox.osc.ui.adapter.ParseAdapter;
 import com.github.tvbox.osc.ui.adapter.SelectDialogAdapter;
 import com.github.tvbox.osc.ui.dialog.SelectDialog;
@@ -723,7 +722,7 @@ public class VodController extends BaseController {
                         players.add(12);
                     }
                     SelectDialog<Integer> dialog = new SelectDialog<>(mActivity);
-                    dialog.setTip(HomeActivity.getRes().getString(R.string.dia_player));
+                    dialog.setTip(com.github.tvbox.osc.base.App.getInstance().getResources().getString(R.string.dia_player));
                     dialog.setAdapter(null, new SelectDialogAdapter.SelectDialogInterface<Integer>() {
                         @Override
                         public void click(Integer value, int pos) {
@@ -802,14 +801,14 @@ public class VodController extends BaseController {
                 if (mSubtitleView.getVisibility() == View.GONE) {
                     mSubtitleView.setVisibility(VISIBLE);
                     hideBottom();
-                    Toast.makeText(getContext(), HomeActivity.getRes().getString(R.string.vod_sub_on), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), com.github.tvbox.osc.base.App.getInstance().getResources().getString(R.string.vod_sub_on), Toast.LENGTH_SHORT).show();
                 } else {
                     mSubtitleView.setVisibility(View.GONE);
                     // mSubtitleView.destroy();
                     // mSubtitleView.clearSubtitleCache();
                     // mSubtitleView.isInternal = false;
                     hideBottom();
-                    Toast.makeText(getContext(), HomeActivity.getRes().getString(R.string.vod_sub_off), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), com.github.tvbox.osc.base.App.getInstance().getResources().getString(R.string.vod_sub_off), Toast.LENGTH_SHORT).show();
                 }
                 return true;
             }
@@ -1004,10 +1003,6 @@ public class VodController extends BaseController {
             }
         });
 
-        mDanmuSetting.setOnClickListener(view -> {
-            listener.showDanmuSetting();
-        });
-
     }
 
     public void initLandscapePortraitBtnInfo() {
@@ -1109,8 +1104,6 @@ public class VodController extends BaseController {
         void selectAudioTrack();
 
         void openVideo();
-
-        void showDanmuSetting();
 
         /**
          * 播放自然结束（STATE_PLAYBACK_COMPLETED）时回调，先于 playNext(true)。

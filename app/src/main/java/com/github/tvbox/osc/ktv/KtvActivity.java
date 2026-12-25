@@ -62,6 +62,7 @@ public class KtvActivity extends BaseActivity {
     private TextView tvQueueEmpty;
     private TextView tvClearQueue;
     private TextView tvClearPlayed;
+    private TextView tvCleanCache;
     private TextView tvPlayedTitle;
     private TextView tvPlayedEmpty;
     private View layoutPlayed;
@@ -142,6 +143,8 @@ public class KtvActivity extends BaseActivity {
         tvQueueEmpty = findViewById(R.id.tvQueueEmpty);
         tvClearQueue = findViewById(R.id.tvClearQueue);
         tvClearPlayed = findViewById(R.id.tvClearPlayed);
+        tvCleanCache = findViewById(R.id.tvCleanCache);
+        initCacheCleaner();
         tvPlayedTitle = findViewById(R.id.tvPlayedTitle);
         tvPlayedEmpty = findViewById(R.id.tvPlayedEmpty);
         layoutPlayed = findViewById(R.id.layoutPlayed);
@@ -508,6 +511,76 @@ public class KtvActivity extends BaseActivity {
         bundle.putString("sourceKey", song.sourceKey);
         bundle.putBoolean("autoPlay", true);
         jumpActivity(DetailActivity.class, bundle);
+    }
+
+    // ------------------------------------------------------------------ 缓存清理
+
+    /**
+     * 「缓存」按钮：
+     * - 点按：手动清理全部缓存（播放中禁止，防止删到播放器正在用的视频缓存）
+     * - 长按：切换「缓存超 1G 自动清理」开关（默认开）
+     * 按钮文字实时显示当前缓存大小。
+     */
+    private void initCacheCleaner() {
+        updateCacheSize();
+        tvCleanCache.setOnClickListener(v -> {
+            android.app.Activity playing = com.github.tvbox.osc.util.AppManager.getInstance()
+                    .getActivity(com.github.tvbox.osc.ui.activity.PlayActivity.class);
+            if (playing != null && !playing.isFinishing()) {
+                toast(getString(R.string.ktv_cache_playing));
+                return;
+            }
+            new ConfirmClearDialog(mContext, "Cache", new Runnable() {
+                @Override
+                public void run() {
+                    doCleanCache();
+                }
+            }).show();
+        });
+        tvCleanCache.setOnLongClickListener(v -> {
+            boolean next = !com.github.tvbox.osc.util.CacheCleaner.isAutoCleanEnabled();
+            com.github.tvbox.osc.util.CacheCleaner.setAutoCleanEnabled(next);
+            toast(next ? getString(R.string.ktv_cache_auto_on) : getString(R.string.ktv_cache_auto_off));
+            return true;
+        });
+    }
+
+    /** 后台统计缓存大小并回显到按钮 */
+    private void updateCacheSize() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final long size = com.github.tvbox.osc.util.CacheCleaner.getCacheSizeBytes();
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed() || tvCleanCache == null) return;
+                        tvCleanCache.setText(getString(R.string.ktv_cache_size,
+                                com.github.tvbox.osc.util.CacheCleaner.formatSize(size)));
+                    }
+                });
+            }
+        }, "ktv-cache-size").start();
+    }
+
+    /** 执行清理：后台线程删文件，完成后回显释放空间并刷新按钮 */
+    private void doCleanCache() {
+        tvCleanCache.setText(getString(R.string.ktv_cache_cleaning));
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final long freed = com.github.tvbox.osc.util.CacheCleaner.cleanAll();
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed()) return;
+                        toast(getString(R.string.ktv_cache_freed,
+                                com.github.tvbox.osc.util.CacheCleaner.formatSize(freed)));
+                        updateCacheSize();
+                    }
+                });
+            }
+        }, "ktv-cache-clean").start();
     }
 
     // ------------------------------------------------------------------ 队列刷新

@@ -73,6 +73,18 @@ public class SongQueue {
     }
 
     /**
+     * 只读预览「下一首」：返回当前歌之后的那首，但不改变 currentIndex、不触发保存。
+     * 用于电视端「下一首预告」浮层（当前歌快结束时提前展示下一首的歌名/歌手）。
+     * 没有下一首时返回 null。
+     */
+    public Song peekNext() {
+        if (songs.isEmpty()) return null;
+        int next = currentIndex + 1;
+        if (next < 0 || next >= songs.size()) return null;
+        return songs.get(next);
+    }
+
+    /**
      * 点歌（加入队尾）。已存在则不重复添加，返回 false。
      */
     public boolean add(Song song) {

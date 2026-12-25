@@ -47,6 +47,19 @@
             android:layout_weight="1" />
 
         <TextView
+            android:id="@+id/tvCleanCache"
+            android:layout_width="@dimen/vs_150"
+            android:layout_height="@dimen/vs_50"
+            android:layout_marginEnd="@dimen/vs_10"
+            android:layout_marginRight="@dimen/vs_10"
+            android:background="@drawable/shape_ktv_focus"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/ktv_cache"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/ts_20" />
+
+        <TextView
             android:id="@+id/tvClearQueue"
             android:layout_width="@dimen/vs_120"
             android:layout_height="@dimen/vs_50"

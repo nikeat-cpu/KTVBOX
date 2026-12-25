@@ -14,7 +14,6 @@ import com.github.tvbox.osc.base.App;
 import com.github.tvbox.osc.bean.MovieSort;
 import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.server.ControlManager;
-import com.github.tvbox.osc.ui.activity.HomeActivity;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.hjq.permissions.Permission;
@@ -60,7 +59,7 @@ public class DefaultConfig {
             }
         }
         if (withMy)
-            data.add(0, new MovieSort.SortData("my0", HomeActivity.getRes().getString(R.string.app_home)));
+            data.add(0, new MovieSort.SortData("my0", com.github.tvbox.osc.base.App.getInstance().getResources().getString(R.string.app_home)));
         Collections.sort(data);
         return data;
     }
@@ -75,24 +74,6 @@ public class DefaultConfig {
             e.printStackTrace();
         }
         return -1;
-    }
-
-    public static void resetApp(Context mContext){
-        //使用
-        clearPublic(mContext);
-        clearPrivate(mContext);
-        restartApp();
-    }
-
-    public static void restartApp() {
-        Activity activity = AppManager.getInstance().getActivity(HomeActivity.class);
-        final Intent intent = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
-        if (intent != null) {
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            activity.startActivity(intent);
-        }
-        //杀掉以前进程
-        android.os.Process.killProcess(android.os.Process.myPid());
     }
 
     /**
