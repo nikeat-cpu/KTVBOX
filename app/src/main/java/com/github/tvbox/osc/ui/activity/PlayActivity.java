@@ -62,6 +62,7 @@ import com.github.tvbox.osc.base.BaseActivity;
 import com.github.tvbox.osc.bean.ParseBean;
 import com.github.tvbox.osc.ktv.KtvQrOverlay;
 import com.github.tvbox.osc.ktv.KtvNextOverlay;
+import com.github.tvbox.osc.ktv.KtvActivity;
 import com.github.tvbox.osc.ktv.Song;
 import com.github.tvbox.osc.ktv.SongQueue;
 import com.github.tvbox.osc.bean.SourceBean;
@@ -780,8 +781,8 @@ public class PlayActivity extends BaseActivity {
                         finish();
                         result.set("已切歌，下一首：" + next.name);
                     } else {
-                        // 队列空了：停止播放并关闭播放页
-                        finish();
+                        // 队列空了：结束播放链路，回到点歌台主界面
+                        ktvBackToLauncher();
                         result.set("已切歌，队列已空");
                     }
                 } catch (Throwable th) {
@@ -1469,6 +1470,24 @@ public class PlayActivity extends BaseActivity {
     /** KTV 完播标记：仅播放自然结束时置位（见 VodControlListener.playCompleted） */
     private boolean ktvSongCompleted = false;
 
+    /**
+     * KTV 已点队列播空：结束播放链路（播放页 + 详情页），回到点歌台主界面（扫码点歌页），
+     * 而不是停留在最后一首歌的详情页。
+     */
+    private void ktvBackToLauncher() {
+        // DetailActivity 是 singleTask，先结束旧实例，避免它残留在点歌台之上
+        AppManager.getInstance().finishActivity(DetailActivity.class);
+        try {
+            Intent it = new Intent(this, KtvActivity.class);
+            // CLEAR_TOP + SINGLE_TOP：点歌台还在任务栈里时直接复用并置顶，否则新建
+            it.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(it);
+        } catch (Throwable th) {
+            th.printStackTrace();
+        }
+        finish();
+    }
+
     public void playNext(boolean inProgress) {
         boolean ktvCompletedNow = ktvSongCompleted;
         ktvSongCompleted = false;
@@ -1496,6 +1515,10 @@ public class PlayActivity extends BaseActivity {
                         bundle.putBoolean("autoPlay", true);
                         jumpActivity(DetailActivity.class, bundle);
                         this.finish();
+                        return;
+                    } else {
+                        // 队列已空（最后一首播完/切完）：回到点歌台主界面，不留在详情页
+                        ktvBackToLauncher();
                         return;
                     }
                 }

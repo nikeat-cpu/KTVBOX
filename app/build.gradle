@@ -28,10 +28,23 @@ android {
         exclude 'META-INF/DEPENDENCIES'
     }
 
+    signingConfigs {
+        release {
+            // KTV 签名库（与已发布 v2.20 安装包同一签名）
+            def ksFile = new File("D:/FongMiTV/ktv.keystore")
+            if (ksFile.exists()) {
+                storeFile ksFile
+                storePassword "ktv123456"
+                keyAlias "ktv"
+                keyPassword "ktv123456"
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled true
-
+            signingConfig new File("D:/FongMiTV/ktv.keystore").exists() ? signingConfigs.release : signingConfigs.debug
         }
     }
 

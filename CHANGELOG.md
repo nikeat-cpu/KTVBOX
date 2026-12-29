@@ -5,6 +5,15 @@
 
 ---
 
+## v2.21 · 2026-12-26（TaoPC）
+
+- 播放收尾体验：已点队列播空后（最后一首自然播完，或手机端把队列切空）不再停留在最后一首歌的详情页，自动回到点歌台主界面（扫码点歌页）——`PlayActivity` 新增 `ktvBackToLauncher()`，播完与切歌两条路径统一处理
+- 构建修复：`pyramid/build.gradle` 把 `pyquery` 钉到 `==2.0.1`（PyPI 新发布的 2.1.0 声明依赖 `cssselect>=1.5.0`，而 cssselect 最高 1.2.0，导致 pip 解析失败、全量编译挂死）
+- 构建增强：`app/build.gradle` release 增加 signingConfig（`ktv.keystore`），本机编译的 release APK 自动签名，与已发布版本同证书（SHA-256 bc66f012…）
+- 本轮产物：`TVBox_release-armeabi-generic-java.apk`（电视）已在华为平板 SCM-AL09 真机验证安装与运行
+
+---
+
 ## v2.20 · 2026-10-06（X9311，缓存清理版）
 
 - 新增 `util/CacheCleaner.java`：App 启动与 KTV 主界面接入缓存清理
